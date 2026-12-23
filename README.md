@@ -233,6 +233,15 @@ setup --cwd ~/test-agent --listen 127.0.0.1:8791`); the service is then `claude-
 - The model is told that messages come from the session's owner through their app. Image and file
   contents are labelled as data, not instructions.
 - `hooks.log` in the state folder records error types only, never message text.
+- **Anthropic Terms & authentication:** This bridge runs the unmodified official `claude` CLI over its
+  native `stream-json` protocol and does not extract or spoof credentials. However, Anthropic's
+  [legal and compliance terms](https://code.claude.com/docs/en/legal-and-compliance) restrict consumer and
+  subscription OAuth credentials (Free, Pro, Max, Team, Enterprise — including `claude setup-token`) to
+  ordinary use of official Anthropic applications and prohibit routing them through third-party apps,
+  wrappers, or multi-user services. To stay compliant when exposing Claude Code to external apps or
+  automated clients, authenticate Claude Code with an `ANTHROPIC_API_KEY` (or a supported cloud provider
+  such as Amazon Bedrock, Google Cloud Vertex AI, or Microsoft Foundry). You are responsible for ensuring
+  your usage complies with Anthropic's terms.
 
 ### Uninstall
 
@@ -481,6 +490,15 @@ setup --cwd ~/test-agent --listen 127.0.0.1:8791`); il servizio diventa `claude-
 - Al modello viene detto che i messaggi arrivano dal proprietario della sessione tramite la sua app. Il
   contenuto di immagini e file è indicato come dati, non come istruzioni.
 - `hooks.log` nella cartella di stato registra solo i tipi di errore, mai il testo dei messaggi.
+- **Termini Anthropic e autenticazione:** Questo bridge esegue la CLI ufficiale `claude` non modificata
+  tramite il protocollo nativo `stream-json` e non estrae né falsifica credenziali. Tuttavia, i
+  [termini legali e di conformità di Anthropic](https://code.claude.com/docs/en/legal-and-compliance)
+  limitano le credenziali OAuth degli abbonamenti (Free, Pro, Max, Team, Enterprise — incluso
+  `claude setup-token`) all'uso ordinario delle app ufficiali Anthropic e vietano di instradarle tramite
+  app di terze parti, wrapper o servizi condivisi/multi-utente. Per restare conforme quando esponi Claude
+  Code verso applicazioni esterne o client automatizzati, autentica Claude Code con `ANTHROPIC_API_KEY`
+  (oppure un provider cloud supportato come Amazon Bedrock, Google Cloud Vertex AI o Microsoft Foundry).
+  L'utente è responsabile della conformità del proprio utilizzo ai termini di Anthropic.
 
 ### Disinstallazione
 
