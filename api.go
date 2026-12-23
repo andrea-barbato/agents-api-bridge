@@ -97,7 +97,7 @@ func serve(config Config) error {
 	}
 	httpServer := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 2 * time.Minute, WriteTimeout: waitMax + 30*time.Second}
-	fmt.Println("claude-app-bridge " + version + " listening on " + config.Listen)
+	fmt.Println("agents-api-bridge " + version + " listening on " + config.Listen)
 	httpServer.BaseContext = func(net.Listener) context.Context { return ctx }
 	done := make(chan struct{})
 	go func() {

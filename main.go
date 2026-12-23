@@ -1,4 +1,4 @@
-// claude-app-bridge: your own apps talk to a running Claude Code session over a small HTTP API. The
+// agents-api-bridge: your own apps talk to a running Claude Code session over a small HTTP API. The
 // session gets each message through its hooks (no tool call, no polling by the model) and its final
 // message goes back to the app as the reply.
 package main
@@ -16,7 +16,7 @@ import (
 
 var version = "dev" // set at build time: -ldflags "-X main.version=..."
 
-const usage = `claude-app-bridge ` + "%s" + `: an HTTP API from your apps to a Claude Code session
+const usage = `agents-api-bridge ` + "%s" + `: an HTTP API from your apps to a Claude Code session
 
   setup --cwd DIR [--agent claude|codex|agy] [--session ID] [--model M] [--listen HOST:PORT] [--client NAME]
         [--rotate-token] [--no-service] [--max-processes N] [--idle-minutes N]
@@ -94,7 +94,7 @@ func cli(argv []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	result, err := command(argv[0], a, dir)
 	if err != nil {
-		fmt.Fprintln(stderr, "claude-app-bridge: "+err.Error())
+		fmt.Fprintln(stderr, "agents-api-bridge: "+err.Error())
 		if isUserError(err) {
 			return 2
 		}
@@ -204,7 +204,7 @@ func command(name string, a args, dir string) (any, error) {
 		}
 		return map[string]string{"result": result, "session": apiSession(config, db)}, nil
 	}
-	return nil, errorf("unknown command %q: claude-app-bridge help", name)
+	return nil, errorf("unknown command %q: agents-api-bridge help", name)
 }
 
 func setup(a args, dir string) (any, error) {
@@ -299,7 +299,7 @@ func setup(a args, dir string) (any, error) {
 	if err := editSettings(config, executable, !config.driven()); err != nil {
 		return nil, err
 	}
-	service := "not installed (--no-service): run claude-app-bridge serve"
+	service := "not installed (--no-service): run agents-api-bridge serve"
 	if a.opts["no-service"] == "" {
 		if service, err = installService(executable, dir); err != nil {
 			return nil, err

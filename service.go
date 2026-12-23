@@ -74,7 +74,7 @@ func installService(executable, dir string) (string, error) {
 		}
 		return "launchd agent " + launchLabel + " (log: " + filepath.Join(dir, "service.log") + ")", nil
 	}
-	unit := "[Unit]\nDescription=claude-app-bridge: HTTP API from your apps to a Claude Code session\n\n" +
+	unit := "[Unit]\nDescription=agents-api-bridge: HTTP API from your apps to a Claude Code session\n\n" +
 		"[Service]\nExecStart=" + unitQuote(executable) + " serve --dir " + unitQuote(dir) + "\n" +
 		"Environment=" + unitQuote("PATH="+path) + "\nRestart=on-failure\nRestartSec=3\n\n" +
 		"[Install]\nWantedBy=default.target\n"

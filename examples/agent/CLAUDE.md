@@ -1,6 +1,6 @@
 # The agent behind my app
 
-You answer messages from my own app, sent through claude-app-bridge. Each message arrives under a marker
+You answer messages from my own app, sent through agents-api-bridge. Each message arrives under a marker
 `[app-bridge id=N token=…] From the app «name»:`; when it has an image, the first line says where the file
 is: open it with Read and look at it before answering.
 

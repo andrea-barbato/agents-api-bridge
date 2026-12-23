@@ -276,7 +276,7 @@ func wake(config Config, session string) string {
 	}
 	command, err := claudecmd.Selected(homeDir(), findClaude(config.ClaudeHome))
 	if err != nil {
-		return "cannot start the session: selected Claude subscription unavailable; check claude-app-bridge subscription"
+		return "cannot start the session: selected Claude subscription unavailable; check agents-api-bridge subscription"
 	}
 	tmux := findTmux()
 	if tmux == "" {

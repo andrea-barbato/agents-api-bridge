@@ -78,7 +78,7 @@ func startRPC(cmd *exec.Cmd) (*rpcClient, error) {
 			}
 			switch {
 			case m.Method != "" && len(m.ID) > 0: // a request from the server: we approve nothing
-				c.reply(m.ID, nil, &rpcError{-32601, "not supported by claude-app-bridge"})
+				c.reply(m.ID, nil, &rpcError{-32601, "not supported by agents-api-bridge"})
 			case m.Method != "":
 				select {
 				case c.notes <- m:
@@ -207,7 +207,7 @@ func (d *codexDriver) connect() error {
 	if err != nil {
 		return err
 	}
-	if err := rpc.call("initialize", map[string]any{"clientInfo": map[string]any{"name": "claude-app-bridge", "version": version},
+	if err := rpc.call("initialize", map[string]any{"clientInfo": map[string]any{"name": "agents-api-bridge", "version": version},
 		"capabilities": nil}, 30*time.Second, nil); err != nil {
 		rpc.close()
 		return err

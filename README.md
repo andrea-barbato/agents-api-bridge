@@ -9,16 +9,17 @@ The bridge starts sessions on demand, streams text over SSE and gives each conve
 its own key and native Claude UUID. See [managed chats](#managed-claude-code-chats) for an example.
 
 This project builds on [agents-app-bridge](https://github.com/andrea-barbato/agents-app-bridge).
-It keeps the `claude-app-bridge` executable, service and state directory. Installing it updates
-the existing executable. The native `/messages` route still talks to an interactive chat.
+The installer puts `agents-api-bridge` in `~/.local/bin` (or `$PREFIX/bin`) and replaces the old
+`claude-app-bridge` executable with a relative symlink to it. Both commands use the same service,
+configuration and SQLite database. The native `/messages` route still talks to an interactive chat.
 
 It was written for [wearcam](https://github.com/andrea-barbato/wearcam), a wearable camera whose
 phone app sends a photo or a spoken question and reads the answer aloud, but nothing in it is specific to
 that app: a home automation box, a script or a shortcut can use it the same way.
 
 ```
-app ──POST /messages──▶ claude-app-bridge ──(queue)──▶ wait hook ──wakes──▶ Claude Code session
-app ◀──GET /messages/ID── claude-app-bridge ◀── reply hook ◀── final message of the turn
+app ──POST /messages──▶ agents-api-bridge ──(queue)──▶ wait hook ──wakes──▶ Claude Code session
+app ◀──GET /messages/ID── agents-api-bridge ◀── reply hook ◀── final message of the turn
 ```
 
 ### Agents
@@ -56,18 +57,18 @@ With Codex and agy the CLI's `status`, `wake`, `clear` and `model` go through th
 ```bash
 git clone https://github.com/andrea-barbato/agents-api-bridge.git
 cd agents-api-bridge
-./install.sh          # go build, then copies the executable to ~/.local/bin/claude-app-bridge
+./install.sh          # go build, then copies the executable to ~/.local/bin/agents-api-bridge
 ```
 
 Make a folder for the agent, with a `CLAUDE.md` that tells it who sends the messages and how to answer
 (see [`examples/agent/CLAUDE.md`](examples/agent/CLAUDE.md)), then:
 
 ```bash
-claude-app-bridge setup --cwd ~/my-agent --model haiku --client myapp --listen 127.0.0.1:8790
+agents-api-bridge setup --cwd ~/my-agent --model haiku --client myapp --listen 127.0.0.1:8790
 
 # Optional smoke test for the native interactive API only
-claude-app-bridge wake
-claude-app-bridge ask "hello"
+agents-api-bridge wake
+agents-api-bridge ask "hello"
 ```
 
 `setup`:
@@ -78,7 +79,7 @@ claude-app-bridge ask "hello"
   images without asking) to `~/my-agent/.claude/settings.local.json`, keeping everything else in it. Only
   sessions started in that folder run the hooks, and only the configured session gets the messages;
 - installs and starts the service (`claude-app-bridge.service` with systemd `--user`, or the launchd agent
-  `local.claude-app-bridge`), which serves the API. `--no-service` skips it: run `claude-app-bridge serve`
+  `local.claude-app-bridge`), which serves the API. `--no-service` skips it: run `agents-api-bridge serve`
   yourself.
 
 It prints the configuration, including the **token** your app needs. Run it again to change a setting;
@@ -142,8 +143,8 @@ curl -fsS "$url/v1/messages" -H "x-api-key: $key" -H "X-Session-Id: $id" \
 | `POST /sessions/{id}/close` or `/resume` | Chat key. Release or start the process, preserving history. A new turn also resumes automatically. |
 | `POST /sessions/{id}/clear` | Chat key. Replace UUID and key, discarding the old bridge history. Claude's own local transcript remains. |
 
-**Key lifecycle.** Run `claude-app-bridge session-key rotate UUID` locally to issue a replacement or
-`claude-app-bridge session-key revoke UUID` to disable access. The database holds only the SHA-256 digest
+**Key lifecycle.** Run `agents-api-bridge session-key rotate UUID` locally to issue a replacement or
+`agents-api-bridge session-key revoke UUID` to disable access. The database holds only the SHA-256 digest
 of each random 256-bit chat key. Active turns check for changes once per second. Rotating the setup token
 does not rotate individual keys. Close a managed process before using `claude --resume UUID` manually.
 Manual turns are outside the HTTP history.
@@ -168,10 +169,10 @@ such as custom API tools and sampling controls return 400. See [Claude Code's JS
 #### Claude subscriptions
 
 Install the `claude-account` launcher and register your subscription accounts on
-this computer. `claude-app-bridge subscription` lists the names returned by
+this computer. `agents-api-bridge subscription` lists the names returned by
 `claude-account list` and the selected account; no shell alias is needed.
-`claude-app-bridge subscription claude claude1` selects an account;
-`claude-app-bridge subscription claude --default` restores the normal Claude login.
+`agents-api-bridge subscription claude claude1` selects an account;
+`agents-api-bridge subscription claude --default` restores the normal Claude login.
 These commands work before bridge setup too. Selection is shared with
 `agents-telegram-discord-bridge` on the same host/user, via
 `~/.config/claude-subscriptions/selected` (account name only, no token).
@@ -202,7 +203,7 @@ A message sent while the session is working waits for the end of the current tur
 saved in `~/.local/state/claude-app-bridge/media` (mode 600) and deleted after 3 days; the model reads
 `[Image from the app saved at …]` followed by the app's text.
 
-From the shell: `claude-app-bridge status | wake | clear | model [MODEL] [--effort E] | ask "text" [--image photo.jpg]`.
+From the shell: `agents-api-bridge status | wake | clear | model [MODEL] [--effort E] | ask "text" [--image photo.jpg]`.
 
 Several agents side by side: give each its own state folder and port (`--dir ~/.local/state/claude-app-bridge-test
 setup --cwd ~/test-agent --listen 127.0.0.1:8791`); the service is then `claude-app-bridge-<folder name>`.
@@ -236,8 +237,9 @@ setup --cwd ~/test-agent --listen 127.0.0.1:8791`); the service is then `claude-
 ### Uninstall
 
 ```bash
-claude-app-bridge uninstall     # removes the hooks from the agent folder and the service
-rm -r ~/.local/state/claude-app-bridge ~/.local/bin/claude-app-bridge
+agents-api-bridge uninstall     # removes the hooks from the agent folder and the service
+rm ~/.local/bin/claude-app-bridge ~/.local/bin/agents-api-bridge
+rm -r ~/.local/state/claude-app-bridge
 ```
 
 ### Origin
@@ -260,16 +262,18 @@ Il bridge avvia le chat su richiesta, trasmette il testo in streaming SSE e asse
 una chiave e un UUID nativo di Claude. Vedi [l’esempio per le chat gestite](#chat-claude-code-gestite-dal-servizio).
 
 Il progetto deriva da [agents-app-bridge](https://github.com/andrea-barbato/agents-app-bridge).
-Mantiene il nome `claude-app-bridge` per eseguibile, servizio e cartella di stato. L'installazione
-aggiorna l'eseguibile esistente. L'API nativa `/messages` continua a usare la chat interattiva.
+L’installer copia `agents-api-bridge` in `~/.local/bin` (o `$PREFIX/bin`) e sostituisce il vecchio
+eseguibile `claude-app-bridge` con un collegamento simbolico relativo. Entrambi i comandi usano
+lo stesso servizio, la stessa configurazione e lo stesso database SQLite. L’API nativa `/messages`
+continua a usare la chat interattiva.
 
 È nato per [wearcam](https://github.com/andrea-barbato/wearcam), una fotocamera indossabile la cui app
 sul telefono manda una foto o una domanda a voce e legge la risposta ad alta voce, ma non contiene nulla di
 specifico per quell'app: un box di domotica, uno script o un comando rapido possono usarlo allo stesso modo.
 
 ```
-app ──POST /messages──▶ claude-app-bridge ──(coda)──▶ hook wait ──sveglia──▶ sessione Claude Code
-app ◀──GET /messages/ID── claude-app-bridge ◀── hook reply ◀── messaggio finale del turno
+app ──POST /messages──▶ agents-api-bridge ──(coda)──▶ hook wait ──sveglia──▶ sessione Claude Code
+app ◀──GET /messages/ID── agents-api-bridge ◀── hook reply ◀── messaggio finale del turno
 ```
 
 ### Agenti
@@ -310,18 +314,18 @@ Con Codex e agy i comandi `status`, `wake`, `clear` e `model` della CLI passano 
 ```bash
 git clone https://github.com/andrea-barbato/agents-api-bridge.git
 cd agents-api-bridge
-./install.sh          # go build, poi copia l'eseguibile in ~/.local/bin/claude-app-bridge
+./install.sh          # go build, poi copia l'eseguibile in ~/.local/bin/agents-api-bridge
 ```
 
 Crea una cartella per l'agente, con un `CLAUDE.md` che gli dica chi manda i messaggi e come rispondere (vedi
 [`examples/agent/CLAUDE.md`](examples/agent/CLAUDE.md)), poi:
 
 ```bash
-claude-app-bridge setup --cwd ~/my-agent --model haiku --client myapp --listen 127.0.0.1:8790
+agents-api-bridge setup --cwd ~/my-agent --model haiku --client myapp --listen 127.0.0.1:8790
 
 # Optional smoke test for the native interactive API only
-claude-app-bridge wake
-claude-app-bridge ask "ciao"
+agents-api-bridge wake
+agents-api-bridge ask "ciao"
 ```
 
 `setup`:
@@ -332,7 +336,7 @@ claude-app-bridge ask "ciao"
   immagini dell'app senza chiedere) a `~/my-agent/.claude/settings.local.json`, mantenendo tutto il resto. Solo
   le sessioni avviate in quella cartella eseguono gli hook, e solo la sessione configurata riceve i messaggi;
 - installa e avvia il servizio (`claude-app-bridge.service` con systemd `--user`, oppure l'agente launchd
-  `local.claude-app-bridge`), che serve l'API. Con `--no-service` lo salta: avvia tu `claude-app-bridge serve`.
+  `local.claude-app-bridge`), che serve l'API. Con `--no-service` lo salta: avvia tu `agents-api-bridge serve`.
 
 Stampa la configurazione, compreso il **token** che serve alla tua app. Rilancialo per cambiare
 un'impostazione; `--rotate-token` crea un token nuovo.
@@ -382,8 +386,8 @@ nel formato OpenAI e continua la stessa conversazione nel formato Anthropic.
 | `POST /sessions/{id}/close` o `/resume` | Chiave della chat. Chiude o avvia il processo conservando la cronologia. Anche un nuovo turno riapre la sessione. |
 | `POST /sessions/{id}/clear` | Chiave della chat. Sostituisce UUID e chiave ed elimina la vecchia cronologia dal bridge. Resta la trascrizione locale di Claude. |
 
-**Gestione delle chiavi.** Sul PC usa `claude-app-bridge session-key rotate UUID` per generare una
-nuova chiave o `claude-app-bridge session-key revoke UUID` per revocarla. Il database conserva solo
+**Gestione delle chiavi.** Sul PC usa `agents-api-bridge session-key rotate UUID` per generare una
+nuova chiave o `agents-api-bridge session-key revoke UUID` per revocarla. Il database conserva solo
 l'impronta SHA-256 della chiave casuale a 256 bit. I turni attivi controllano la revoca ogni secondo.
 Ruotare il token di setup lascia invariate le chiavi delle chat. Chiudi il processo gestito prima di
 usare `claude --resume UUID` dal terminale. La cronologia HTTP esclude i turni manuali.
@@ -411,10 +415,10 @@ restituiscono 400. Vedi il [protocollo JSON di Claude Code](https://code.claude.
 #### Abbonamenti Claude
 
 Installa `claude-account` e registra gli account su questo computer.
-`claude-app-bridge subscription` mostra i nomi restituiti da `claude-account list`
+`agents-api-bridge subscription` mostra i nomi restituiti da `claude-account list`
 e l'account selezionato; non servono alias nella shell.
-`claude-app-bridge subscription claude claude1` sceglie un account;
-`claude-app-bridge subscription claude --default` ripristina il login normale.
+`agents-api-bridge subscription claude claude1` sceglie un account;
+`agents-api-bridge subscription claude --default` ripristina il login normale.
 I comandi funzionano anche prima del setup del bridge. La scelta e' condivisa
 con `agents-telegram-discord-bridge` sullo stesso PC/utente, tramite
 `~/.config/claude-subscriptions/selected` (solo il nome, nessun token).
@@ -446,7 +450,7 @@ Un messaggio mandato mentre la sessione lavora aspetta la fine del turno in cors
 salvati in `~/.local/state/claude-app-bridge/media` (permessi 600) e cancellati dopo 3 giorni; il modello legge
 `[Image from the app saved at …]` seguito dal testo dell'app.
 
-Dalla shell: `claude-app-bridge status | wake | clear | model [MODELLO] [--effort E] | ask "testo" [--image foto.jpg]`.
+Dalla shell: `agents-api-bridge status | wake | clear | model [MODELLO] [--effort E] | ask "testo" [--image foto.jpg]`.
 
 Più agenti affiancati: dai a ciascuno la sua cartella di stato e la sua porta (`--dir ~/.local/state/claude-app-bridge-test
 setup --cwd ~/test-agent --listen 127.0.0.1:8791`); il servizio diventa `claude-app-bridge-<nome della cartella>`.
@@ -481,8 +485,9 @@ setup --cwd ~/test-agent --listen 127.0.0.1:8791`); il servizio diventa `claude-
 ### Disinstallazione
 
 ```bash
-claude-app-bridge uninstall     # toglie gli hook dalla cartella dell'agente e il servizio
-rm -r ~/.local/state/claude-app-bridge ~/.local/bin/claude-app-bridge
+agents-api-bridge uninstall     # toglie gli hook dalla cartella dell'agente e il servizio
+rm ~/.local/bin/claude-app-bridge ~/.local/bin/agents-api-bridge
+rm -r ~/.local/state/claude-app-bridge
 ```
 
 ### Origine

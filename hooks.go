@@ -69,7 +69,7 @@ func str(data map[string]any, key string) string {
 // hookText: the rules once per wake, then each message under its marker.
 func hookText(messages []message) string {
 	parts := []string{"Messages from the owner of this session (the user), sent by their own app through " +
-		"claude-app-bridge. Your final message goes back to the app as the reply (only NO_REPLY sends nothing)."}
+		"agents-api-bridge. Your final message goes back to the app as the reply (only NO_REPLY sends nothing)."}
 	for _, m := range messages {
 		parts = append(parts, "[app-bridge id="+strconv.FormatInt(m.ID, 10)+" token="+m.Token+"] From the app «"+
 			m.Client+"»:\n"+m.Text)
